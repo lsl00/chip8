@@ -19,6 +19,7 @@ pub struct Emu {
     keys: [bool; NUM_KEYS],
     dt: u8,
     st: u8,
+    rom: Vec<u8>
 }
 
 const START_ADDR: u16 = 0x200;
@@ -36,6 +37,7 @@ impl Emu {
             keys: [false; NUM_KEYS],
             dt: 0,
             st: 0,
+            rom: vec![]
         };
         new_emu.ram[..FONTSET_SIZE].copy_from_slice(&FONTSET);
 
@@ -52,6 +54,9 @@ impl Emu {
         self.dt = 0;
         self.st = 0;
         self.ram[..FONTSET_SIZE].copy_from_slice(&FONTSET);
+        let start = START_ADDR as usize;
+        let end = start + self.rom.len();
+        self.ram[start..end].copy_from_slice(&self.rom);
     }
     fn push(&mut self, val: u16) {
         self.stack[self.sp as usize] = val;
@@ -345,6 +350,18 @@ impl Emu {
         let op = (higher_byte << 8) | lower_byte;
         self.pc += 2;
         op
+    }
+    pub fn get_display(&self) -> &[bool] {
+        &self.screen
+    }
+    pub fn keypress(&mut self, idx: usize, pressed: bool) {
+        self.keys[idx] = pressed;
+    }
+    pub fn load(&mut self, data: &[u8]) {
+        let start = START_ADDR as usize;
+        let end = start + data.len();
+        self.ram[start..end].copy_from_slice(data);
+        self.rom.extend_from_slice(&data);
     }
 }
 
